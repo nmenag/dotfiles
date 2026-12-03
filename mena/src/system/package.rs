@@ -87,6 +87,29 @@ pub fn query_dpkg_version(pkg: &str) -> Option<String> {
     None
 }
 
+/// Check if an Arch/AUR package is installed via pacman
+pub fn is_pacman_installed(pkg: &str) -> bool {
+    Command::new("pacman")
+        .args(["-Qq", pkg])
+        .output()
+        .map(|out| out.status.success())
+        .unwrap_or(false)
+}
+
+/// Query version of an installed pacman package
+pub fn query_pacman_version(pkg: &str) -> Option<String> {
+    let output = Command::new("pacman").args(["-Q", pkg]).output().ok()?;
+    if output.status.success() {
+        let text = String::from_utf8_lossy(&output.stdout);
+        if let Some(ver) = text.split_whitespace().nth(1) {
+            if !ver.is_empty() {
+                return Some(ver.to_string());
+            }
+        }
+    }
+    None
+}
+
 /// Check if a path relative to $HOME exists
 pub fn home_path_exists(rel: &str) -> bool {
     if let Ok(home) = env::var("HOME") {
@@ -173,6 +196,74 @@ pub fn check_tool_status(tool: &Tool) -> ToolStatus {
                 ToolStatus::Installed {
                     version,
                     path: Some(path.to_string_lossy().to_string()),
+                }
+            } else {
+                ToolStatus::NotInstalled
+            }
+        }
+        DetectionMethod::AnyCommand(cmds) => {
+            for cmd in cmds {
+                if let Some(path) = command_path(cmd) {
+                    let mut version = tool
+                        .version_flag
+                        .and_then(|flag| query_version(cmd, flag));
+                    if version.is_none() && path.to_string_lossy().starts_with("/snap/") {
+                        version = check_snap_version(cmd);
+                    }
+                    return ToolStatus::Installed {
+                        version,
+                        path: Some(path.to_string_lossy().to_string()),
+                    };
+                }
+            }
+            ToolStatus::NotInstalled
+        }
+        DetectionMethod::SystemPackage { apt, pacman } => {
+            if command_path("pacman").is_some() && is_pacman_installed(pacman) {
+                ToolStatus::Installed {
+                    version: query_pacman_version(pacman),
+                    path: Some(format!("pacman: {}", pacman)),
+                }
+            } else if is_dpkg_installed(apt) {
+                ToolStatus::Installed {
+                    version: query_dpkg_version(apt),
+                    path: Some(format!("dpkg: {}", apt)),
+                }
+            } else {
+                ToolStatus::NotInstalled
+            }
+        }
+        DetectionMethod::CommandOrSystemPackage { cmd, apt, pacman } => {
+            let cmd_path = command_path(cmd);
+            let pacman_installed = command_path("pacman").is_some() && is_pacman_installed(pacman);
+            let dpkg_installed = !pacman_installed && is_dpkg_installed(apt);
+
+            if let Some(path) = cmd_path {
+                let mut version = tool
+                    .version_flag
+                    .and_then(|flag| query_version(cmd, flag));
+                if version.is_none() {
+                    if path.to_string_lossy().starts_with("/snap/") {
+                        version = check_snap_version(cmd);
+                    } else if pacman_installed {
+                        version = query_pacman_version(pacman);
+                    } else if dpkg_installed {
+                        version = query_dpkg_version(apt);
+                    }
+                }
+                ToolStatus::Installed {
+                    version,
+                    path: Some(path.to_string_lossy().to_string()),
+                }
+            } else if pacman_installed {
+                ToolStatus::Installed {
+                    version: query_pacman_version(pacman),
+                    path: Some(format!("pacman: {}", pacman)),
+                }
+            } else if dpkg_installed {
+                ToolStatus::Installed {
+                    version: query_dpkg_version(apt),
+                    path: Some(format!("dpkg: {}", apt)),
                 }
             } else {
                 ToolStatus::NotInstalled
