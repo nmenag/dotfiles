@@ -1,6 +1,6 @@
 # Developer Dotfiles & Workstation Automation
 
-Automated workstation provisioning, development environment setup, unified shell configurations (Bash & Oh My Zsh), and multi-agent AI assistant integrations for Debian/Ubuntu-based distributions.
+Automated workstation provisioning, development environment setup, unified shell configurations (Bash & Oh My Zsh), and multi-agent AI assistant integrations for **Debian/Ubuntu-based distributions** and **Arch Linux / Omarchy**.
 
 ---
 
@@ -27,7 +27,7 @@ Automated workstation provisioning, development environment setup, unified shell
     5. **Agy / Antigravity CLI** (`~/.gemini` and root `.agents/`)
     6. **Pi Coding Agent** (`~/.pi/agent`)
 - **Modern APT Keyrings & Security**: Uses `/etc/apt/keyrings/` instead of deprecated `apt-key`. Strictly enforces `.gitignore` rules against tokens, keys, and credentials.
-- **Distribution Agnostic**: Automatically resolves Ubuntu release codenames across standard Ubuntu and derivatives like Pop!_OS and Linux Mint.
+- **Distribution Agnostic (Debian/Ubuntu & Arch/Omarchy)**: Automatically detects OS family (`scripts/lib/pkg.sh` + `mena` `OsFamily`), resolving Ubuntu codenames on Debian/Ubuntu/Pop!_OS and routing packages to `pacman` + `yay` (AUR) on Arch/Omarchy. Preserves Omarchy's Bash login shell and `mise` setup while launching Zsh + Oh My Zsh in interactive terminals.
 - **KISS Principle & Minimal Footprint**: Focuses on direct, readable, and essential implementations without over-engineering, unnecessary abstractions, or file fragmentation.
 - **Developer Tools & Desktop Suites**: Automated setup for ASDF and Mise (Node.js, Ruby, Python, Elixir, Erlang, Rust), Docker Engine, VS Code, Cursor (+ curated extensions), Zed, COSMIC Terminal, Ghostty, Git (+ SSH ED25519), and Android Studio.
 
@@ -66,6 +66,8 @@ Automated workstation provisioning, development environment setup, unified shell
 │   ├── rules/
 │   └── skills/
 └── scripts/                   # Categorized modular installer scripts
+    ├── lib/                   # Shared cross-distro helper libraries
+    │   └── pkg.sh             # OS detection and pacman/yay/apt package abstraction
     ├── retry.sh               # Automatic retry wrapper for failed installations
     ├── verify.sh              # Automated repository linting & integrity verification
     ├── ai/                    # AI coding assistants, agents & tools
@@ -130,8 +132,19 @@ Detailed architectural blueprints, subsystem specifications, and security models
 ### 1. Prerequisites
 Ensure Git is installed on your workstation:
 ```bash
+# Debian / Ubuntu / Pop!_OS
 sudo apt-get update && sudo apt-get install -y git
+
+# Arch Linux / Omarchy (git is preinstalled on Omarchy)
+sudo pacman -S --needed git
 ```
+
+### Omarchy / Arch Quick Start
+On a fresh **Omarchy** installation:
+1. Clone this repository, copy `.env.sample` to `.env`, and run `./install.sh`.
+2. `install.sh` detects `arch (Omarchy)` automatically, installs `base-devel` / core dependencies with `pacman -S --needed --noconfirm`, preserves Omarchy's `~/.bashrc` and login shell (so Hyprland startup is unaffected), and opens Zsh + Oh My Zsh in interactive terminals.
+3. Optional tools use official Arch repos (`pacman`) or AUR (`yay`, bootstrapped automatically on plain Arch if absent), and `snapd` is automatically skipped/hidden in `mena`.
+4. Use `omarchy-update` (or `sudo pacman -Syu` on plain Arch) for full system upgrades; `mena update` syncs AI adapters and Oh My Zsh without running unsafe `pacman -Sy` partial upgrades.
 
 ### 2. Clone Repository
 ```bash
@@ -390,6 +403,7 @@ All modules in `scripts/` can be executed independently from any directory:
 
 | Script | Description | Run Command |
 | :--- | :--- | :--- |
+| [`lib/pkg.sh`](./scripts/lib/pkg.sh) | Shared OS-family detection and `pacman`/`yay`/`apt-get` package helpers | `source scripts/lib/pkg.sh` |
 | [`retry.sh`](./scripts/retry.sh) | Executes an installer script or command and automatically retries on failure | `./scripts/retry.sh <script-or-cmd>` |
 | [`verify.sh`](./scripts/verify.sh) | Complete linting, security, and integrity verification suite | `./scripts/verify.sh` |
 | [`ai/ai-tools.sh`](./scripts/ai/ai-tools.sh) | Synchronizes common instructions & skills across all 6 AI CLIs | `./scripts/ai/ai-tools.sh` |
