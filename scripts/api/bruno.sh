@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 if command -v bruno &>/dev/null; then
   echo "Bruno is already installed: $(command -v bruno)"
   exit 0
@@ -21,6 +24,13 @@ EOF
     chmod +x "$HOME/.local/bin/bruno"
     echo "Created ~/.local/bin/bruno CLI shim for Flatpak."
   fi
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Bruno from AUR (bruno-bin)..."
+  aur_install bruno-bin
+  echo "Bruno installed successfully!"
   exit 0
 fi
 

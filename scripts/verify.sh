@@ -36,6 +36,27 @@ for script in "${ALL_SCRIPTS[@]}"; do
   fi
 done
 
+if [[ -f "$ROOT_DIR/scripts/lib/pkg.sh" ]]; then
+  echo -e "  ${GREEN}✓${NC} Shared package abstraction present: scripts/lib/pkg.sh"
+else
+  echo -e "  ${RED}✗${NC} Missing shared package abstraction: scripts/lib/pkg.sh"
+  ERRORS=$((ERRORS + 1))
+fi
+
+# Enforce cross-distro package abstraction: scripts invoking apt-get/snap install must source lib/pkg.sh
+for script in "$ROOT_DIR"/scripts/*/*.sh "$ROOT_DIR"/ai/adapters/*.sh; do
+  if [[ -f "$script" ]]; then
+    rel_path="${script#"$ROOT_DIR/"}"
+    if [[ "$rel_path" == "scripts/lib/pkg.sh" ]]; then
+      continue
+    fi
+    if grep -qE "apt-get install|snap install" "$script" && ! grep -q "lib/pkg.sh" "$script"; then
+      echo -e "  ${RED}✗${NC} Missing scripts/lib/pkg.sh source in $rel_path"
+      ERRORS=$((ERRORS + 1))
+    fi
+  fi
+done
+
 # 2. Check Executable Permissions
 echo -e "\n${BLUE}[2/7] Checking executable permissions...${NC}"
 for script in "${ALL_SCRIPTS[@]}"; do

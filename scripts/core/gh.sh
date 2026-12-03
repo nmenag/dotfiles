@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Installing GitHub CLI (gh)..."
 
 if command -v gh &>/dev/null; then
@@ -11,10 +14,13 @@ if command -v gh &>/dev/null; then
   exit 0
 fi
 
-if ! command -v curl &>/dev/null; then
-  sudo apt-get update -y
-  sudo apt-get install -y curl
+if is_arch; then
+  pkg_install github-cli
+  echo "GitHub CLI installed via pacman. Run 'gh auth login' to authenticate."
+  exit 0
 fi
+
+ensure_curl
 
 # Official GitHub CLI APT repository (modern keyring)
 sudo install -m 0755 -d /etc/apt/keyrings

@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Installing Cursor AI Editor..."
 
-# 1. Check if already installed via official APT package
-if dpkg-query -W -f='${Status}' cursor 2>/dev/null | grep -q "install ok installed"; then
-  echo "Cursor AI Editor is already installed via APT."
+# 1. Check if already installed
+if command -v cursor &>/dev/null || pkg_installed cursor || pkg_installed cursor-bin; then
+  echo "Cursor AI Editor is already installed."
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Cursor AI Editor from AUR (cursor-bin)..."
+  aur_install cursor-bin
+  echo "Cursor AI Editor installation completed successfully!"
   exit 0
 fi
 

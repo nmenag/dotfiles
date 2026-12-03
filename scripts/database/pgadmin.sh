@@ -4,12 +4,30 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing pgAdmin 4 Desktop ==="
 
 # 1. Check if already installed
-if (dpkg-query -W -f='${Status}' pgadmin4-desktop 2>/dev/null | grep -q "install ok installed") || command -v pgadmin4 &>/dev/null; then
+if pkg_installed pgadmin4-desktop || command -v pgadmin4 &>/dev/null; then
   echo "pgAdmin 4 Desktop is already installed."
   exit 0
+fi
+
+if is_arch; then
+  echo "Installing pgAdmin 4 Desktop from AUR (pgadmin4-desktop)..."
+  if aur_install pgadmin4-desktop; then
+    echo "pgAdmin 4 Desktop installation completed successfully!"
+    exit 0
+  elif command -v flatpak &>/dev/null; then
+    echo "AUR install failed; falling back to Flatpak (org.pgadmin.pgadmin4)..."
+    flatpak install -y flathub org.pgadmin.pgadmin4
+    echo "pgAdmin 4 Desktop installed via Flatpak!"
+    exit 0
+  else
+    exit 1
+  fi
 fi
 
 # 2. Ensure prerequisites

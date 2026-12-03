@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 # Color definitions
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -45,6 +48,12 @@ run_with_retry() {
 }
 
 log_info "Starting Core & System Foundations installation..."
+OS_FAMILY="$(os_family)"
+if is_arch && is_omarchy; then
+  log_info "Detected platform: ${OS_FAMILY} (Omarchy)"
+else
+  log_info "Detected platform: ${OS_FAMILY}"
+fi
 if [[ "$DRY_RUN" == "true" ]]; then
   log_warn "DRY-RUN mode enabled: No system modifications will be performed."
 fi
@@ -58,13 +67,15 @@ elif [[ -f "$ROOT_DIR/.env.sample" ]]; then
   log_warn "No .env file found; using default system settings."
 fi
 
-# 2. Update APT package lists
-if [[ "$DRY_RUN" == "true" ]]; then
-  log_info "[DRY-RUN] Would run: sudo apt-get update -y"
-else
-  log_info "Updating APT package lists..."
-  if ! run_with_retry sudo apt-get update -y; then
-    log_warn "APT package list update finished with warnings or errors; continuing with installation."
+# 2. Update APT package lists (Debian/Ubuntu only; Arch partial upgrades are unsafe)
+if is_debian; then
+  if [[ "$DRY_RUN" == "true" ]]; then
+    log_info "[DRY-RUN] Would run: sudo apt-get update -y"
+  else
+    log_info "Updating APT package lists..."
+    if ! run_with_retry sudo apt-get update -y; then
+      log_warn "APT package list update finished with warnings or errors; continuing with installation."
+    fi
   fi
 fi
 
@@ -74,7 +85,7 @@ SUCCESS_COUNT=0
 
 install_pkg() {
   local pkg="$1"
-  if dpkg -s "$pkg" &>/dev/null; then
+  if pkg_installed "$pkg"; then
     echo -e "  ${GREEN}✓${NC} Package already installed: $pkg"
     SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
   else
@@ -83,7 +94,17 @@ install_pkg() {
       SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
     else
       echo "  Installing package: $pkg..."
-      if run_with_retry sudo apt-get install -y "$pkg"; then
+      local install_ok=false
+      if is_arch; then
+        if run_with_retry sudo pacman -S --needed --noconfirm "$pkg"; then
+          install_ok=true
+        fi
+      else
+        if run_with_retry sudo apt-get install -y "$pkg"; then
+          install_ok=true
+        fi
+      fi
+      if [[ "$install_ok" == "true" ]]; then
         echo -e "  ${GREEN}✓${NC} Package installed successfully: $pkg"
         SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
       else
@@ -96,37 +117,22 @@ install_pkg() {
 
 # 3. Core build tools, compilation headers, and system utilities
 log_info "Installing core build tools and runtime dependencies..."
-CORE_PACKAGES=(
-  make
-  build-essential
-  libssl-dev
-  zlib1g-dev
-  libbz2-dev
-  libreadline-dev
-  libsqlite3-dev
-  libyaml-dev
-  wget
-  curl
-  git
-  llvm
-  snapd
-  ca-certificates
-  gnupg
-  lsb-release
-)
+read -ra CORE_PACKAGES <<< "$(core_packages)"
 
 for pkg in "${CORE_PACKAGES[@]}"; do
   install_pkg "$pkg"
 done
 
-# Handle distribution-dependent ncurses development package
-if apt-cache show libncurses-dev &>/dev/null; then
-  install_pkg libncurses-dev
-elif apt-cache show libncurses5-dev &>/dev/null; then
-  install_pkg libncurses5-dev
-else
-  echo -e "  ${RED}✗${NC} libncurses development package not found in APT cache"
-  FAILED_PACKAGES+=("libncurses-dev")
+# Handle distribution-dependent ncurses development package on Debian/Ubuntu
+if is_debian; then
+  if apt-cache show libncurses-dev &>/dev/null; then
+    install_pkg libncurses-dev
+  elif apt-cache show libncurses5-dev &>/dev/null; then
+    install_pkg libncurses5-dev
+  else
+    echo -e "  ${RED}✗${NC} libncurses development package not found in APT cache"
+    FAILED_PACKAGES+=("libncurses-dev")
+  fi
 fi
 
 # 4. Core Git Configuration (SSH key, aliases, conventional commits)

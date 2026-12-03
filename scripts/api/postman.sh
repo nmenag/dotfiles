@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 if command -v postman &>/dev/null; then
   echo "Postman is already installed: $(command -v postman)"
   exit 0
@@ -21,6 +24,13 @@ EOF
     chmod +x "$HOME/.local/bin/postman"
     echo "Created ~/.local/bin/postman CLI shim for Flatpak."
   fi
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Postman from AUR (postman-bin)..."
+  aur_install postman-bin
+  echo "Postman installed successfully!"
   exit 0
 fi
 

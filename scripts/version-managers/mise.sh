@@ -4,6 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/plugins.sh"
 
@@ -13,20 +15,24 @@ echo "Checking Mise installation..."
 if ! command -v mise &>/dev/null && [[ ! -x "$HOME/.local/bin/mise" ]]; then
   echo "Installing Mise Version Manager..."
 
-  # Ensure prerequisite utilities exist
-  sudo apt-get update -y
-  sudo apt-get install -y gpg wget curl ca-certificates
+  if is_arch; then
+    pkg_install mise
+  else
+    # Ensure prerequisite utilities exist
+    sudo apt-get update -y
+    sudo apt-get install -y gpg wget curl ca-certificates
 
-  # Install official APT keyring and repository
-  sudo install -m 0755 -d /etc/apt/keyrings
-  wget -qO - https://mise.jdx.dev/gpg-key.pub | gpg --dearmor --yes | sudo tee /etc/apt/keyrings/mise-archive-keyring.gpg > /dev/null
-  sudo chmod 0644 /etc/apt/keyrings/mise-archive-keyring.gpg
+    # Install official APT keyring and repository
+    sudo install -m 0755 -d /etc/apt/keyrings
+    wget -qO - https://mise.jdx.dev/gpg-key.pub | gpg --dearmor --yes | sudo tee /etc/apt/keyrings/mise-archive-keyring.gpg > /dev/null
+    sudo chmod 0644 /etc/apt/keyrings/mise-archive-keyring.gpg
 
-  ARCH="$(dpkg --print-architecture 2>/dev/null || echo "amd64")"
-  echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.gpg arch=${ARCH}] https://mise.jdx.dev/deb stable main" | sudo tee /etc/apt/sources.list.d/mise.list > /dev/null
+    ARCH="$(dpkg --print-architecture 2>/dev/null || echo "amd64")"
+    echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.gpg arch=${ARCH}] https://mise.jdx.dev/deb stable main" | sudo tee /etc/apt/sources.list.d/mise.list > /dev/null
 
-  sudo apt-get update -y
-  sudo apt-get install -y mise
+    sudo apt-get update -y
+    sudo apt-get install -y mise
+  fi
 else
   EXISTING_PATH="$(command -v mise 2>/dev/null || echo "$HOME/.local/bin/mise")"
   echo "Mise is already installed at: $EXISTING_PATH"

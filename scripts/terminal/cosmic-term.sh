@@ -4,12 +4,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up COSMIC Terminal (cosmic-term)..."
 
-# 1. Install cosmic-term via native APT if not already installed
+# 1. Install cosmic-term if not already installed
 if command -v cosmic-term &>/dev/null; then
   echo "COSMIC Terminal is already installed: $(command -v cosmic-term)"
   echo "Version: $(cosmic-term --version 2>&1 | head -n 1 || echo 'unknown')"
+elif is_arch; then
+  echo "Installing cosmic-terminal via pacman..."
+  pkg_install cosmic-terminal
 else
   echo "Installing cosmic-term via APT..."
   sudo apt-get update -y

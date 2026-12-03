@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing DBeaver Community Edition ==="
 
 # 1. Check if already installed
-if (dpkg-query -W -f='${Status}' dbeaver-ce 2>/dev/null | grep -q "install ok installed") || command -v dbeaver &>/dev/null || command -v dbeaver-ce &>/dev/null; then
+if pkg_installed dbeaver-ce || pkg_installed dbeaver || command -v dbeaver &>/dev/null || command -v dbeaver-ce &>/dev/null; then
   echo "DBeaver CE is already installed."
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing DBeaver Community Edition via pacman..."
+  pkg_install dbeaver
+  echo "DBeaver Community Edition installation completed successfully!"
   exit 0
 fi
 
