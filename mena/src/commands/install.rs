@@ -28,6 +28,15 @@ pub fn handle_install(
     // configured language toolchains in `scripts/version-managers/plugins.sh` and
     // adapter symlinks are provisioned even if the base CLI binary already exists.
     if let Some(tool) = category_arg.as_deref().and_then(|a| find_tool(&a.to_lowercase())) {
+        if !tool.is_supported(system) {
+            anyhow::bail!(
+                "'{}' is not supported on {} ({}).",
+                tool.name,
+                system.os_family,
+                system.distro_id
+            );
+        }
+
         let always_sync = matches!(
             tool.id,
             "ai-sync" | "shell-dotfiles" | "ohmyzsh" | "mise" | "asdf"
@@ -65,6 +74,7 @@ pub fn handle_install(
         // installed even when `mise` was bootstrapped with only `rust`.
         let selected_ids: Vec<String> = candidate_tools
             .iter()
+            .filter(|t| t.is_supported(system))
             .filter(|t| {
                 !check_tool_status(t).is_installed()
                     || t.id == "mise"

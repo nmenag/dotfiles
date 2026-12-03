@@ -22,13 +22,13 @@ fn main() -> Result<()> {
             handle_core(dry_run)
         }
         Some(Commands::List { category, json }) => {
-            handle_list(category, json)
+            handle_list(category, json, &system)
         }
         Some(Commands::Doctor) => {
             handle_doctor(&system)
         }
         Some(Commands::Update) => {
-            handle_update()
+            handle_update(&system)
         }
         None => {
             // Default behavior: launch full interactive wizard
