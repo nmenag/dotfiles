@@ -4,17 +4,44 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up Docker..."
+
+ensure_docker_group() {
+  local target_user="${SUDO_USER:-${USER:-$(id -un)}}"
+  if ! getent group docker > /dev/null; then
+    sudo groupadd docker
+  fi
+  if ! id -nG "$target_user" 2>/dev/null | grep -qw "docker"; then
+    sudo usermod -aG docker "$target_user"
+  fi
+}
+
+ensure_docker_service() {
+  if is_arch && command -v systemctl &>/dev/null && [[ -d /run/systemd/system ]]; then
+    if ! systemctl is-active --quiet docker; then
+      sudo systemctl enable --now docker
+    fi
+  fi
+}
 
 # Check if Docker is already installed and operational
 if command -v docker &>/dev/null && docker compose version &>/dev/null; then
   echo "Docker is already installed: $(docker --version)"
-  if ! id -nG "$USER" 2>/dev/null | grep -qw "docker"; then
-    if ! getent group docker > /dev/null; then
-      sudo groupadd docker
-    fi
-    sudo usermod -aG docker "$USER"
-  fi
+  ensure_docker_service
+  ensure_docker_group
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Docker, Docker Compose, and Buildx via pacman..."
+  pkg_install docker docker-compose docker-buildx
+  ensure_docker_service
+  ensure_docker_group
+  echo "Docker installation and configuration completed!"
+  echo "NOTE: Log out and log back in for docker group membership to take full effect."
   exit 0
 fi
 

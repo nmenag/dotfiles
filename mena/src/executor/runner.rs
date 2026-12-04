@@ -11,6 +11,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 use super::report::{ExecutionReport, ReportError, ReportItem};
 use crate::catalog::model::InstallMethod;
 use crate::planner::plan::{ActionType, InstallPlan, PlannedAction};
+use crate::system::detector::{OsFamily, SystemInfo};
 
 const MAX_ATTEMPTS: u32 = 3;
 const RETRY_BASE_DELAY_SECS: u64 = 2;
@@ -197,6 +198,31 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
                 anyhow::bail!("apt-get install failed for {}", pkg);
             }
             Ok(format!("Installed APT package '{}'", pkg))
+        }
+
+        InstallMethod::SystemPackage { apt, pacman } => {
+            let os_family = SystemInfo::detect().os_family;
+            if os_family == OsFamily::Arch {
+                let status = Command::new("sudo")
+                    .args(["pacman", "-S", "--needed", "--noconfirm", pacman])
+                    .status()
+                    .with_context(|| format!("Failed to install pacman package {}", pacman))?;
+
+                if !status.success() {
+                    anyhow::bail!("pacman install failed for {}", pacman);
+                }
+                Ok(format!("Installed pacman package '{}'", pacman))
+            } else {
+                let status = Command::new("sudo")
+                    .args(["apt-get", "install", "-y", apt])
+                    .status()
+                    .with_context(|| format!("Failed to install APT package {}", apt))?;
+
+                if !status.success() {
+                    anyhow::bail!("apt-get install failed for {}", apt);
+                }
+                Ok(format!("Installed APT package '{}'", apt))
+            }
         }
 
         InstallMethod::SnapPackage { name, classic } => {

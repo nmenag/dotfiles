@@ -171,3 +171,43 @@ fn test_install_unknown_target_errors() {
     let result = handle_install(Some("definitely-not-a-tool".to_string()), true, false, &SystemInfo::detect());
     assert!(result.is_err(), "Unknown tool/category must return an error");
 }
+
+#[test]
+fn test_os_family_classification() {
+    use mena::system::detector::OsFamily;
+
+    assert_eq!(OsFamily::from_ids("arch", ""), OsFamily::Arch);
+    assert_eq!(OsFamily::from_ids("omarchy", "arch"), OsFamily::Arch);
+    assert_eq!(OsFamily::from_ids("cachyos", "arch"), OsFamily::Arch);
+    assert_eq!(OsFamily::from_ids("ubuntu", "debian"), OsFamily::Debian);
+    assert_eq!(OsFamily::from_ids("pop", "ubuntu debian"), OsFamily::Debian);
+    assert_eq!(OsFamily::from_ids("debian", ""), OsFamily::Debian);
+    assert_eq!(OsFamily::from_ids("fedora", ""), OsFamily::Unknown);
+}
+
+#[test]
+fn test_tool_support_across_os_families() {
+    use mena::system::detector::{OsFamily, SystemInfo};
+
+    let arch = SystemInfo::for_test(OsFamily::Arch, true);
+    let debian = SystemInfo::for_test(OsFamily::Debian, false);
+
+    let snapd = find_tool("snapd").expect("snapd must exist");
+    assert!(!snapd.is_supported(&arch), "snapd must not be supported on Arch/Omarchy");
+    assert!(snapd.is_supported(&debian), "snapd must be supported on Debian/Ubuntu");
+
+    for id in [
+        "build-essential",
+        "curl",
+        "wget",
+        "ghostty",
+        "postman",
+        "vscode",
+        "orca",
+        "claude-desktop",
+    ] {
+        let tool = find_tool(id).unwrap_or_else(|| panic!("tool '{id}' must exist"));
+        assert!(tool.is_supported(&arch), "{id} must be supported on Arch/Omarchy");
+        assert!(tool.is_supported(&debian), "{id} must be supported on Debian/Ubuntu");
+    }
+}

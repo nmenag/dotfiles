@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::catalog::model::{Category, ToolStatus};
 use crate::catalog::registry::all_tools;
+use crate::system::detector::SystemInfo;
 use crate::system::package::check_tool_status;
 
 #[derive(Serialize)]
@@ -11,13 +12,14 @@ struct ToolJsonRecord {
     id: String,
     name: String,
     category: String,
+    supported: bool,
     installed: bool,
     version: Option<String>,
     path: Option<String>,
     description: String,
 }
 
-pub fn handle_list(category_filter: Option<String>, json_output: bool) -> Result<()> {
+pub fn handle_list(category_filter: Option<String>, json_output: bool, system: &SystemInfo) -> Result<()> {
     let filter = category_filter.as_deref().and_then(Category::from_str_loose);
     let mut tools = all_tools();
 
@@ -29,6 +31,7 @@ pub fn handle_list(category_filter: Option<String>, json_output: bool) -> Result
         let records: Vec<ToolJsonRecord> = tools
             .into_iter()
             .map(|t| {
+                let supported = t.is_supported(system);
                 let status = check_tool_status(&t);
                 let (installed, version, path) = match status {
                     ToolStatus::Installed { version, path } => (true, version, path),
@@ -38,6 +41,7 @@ pub fn handle_list(category_filter: Option<String>, json_output: bool) -> Result
                     id: t.id.to_string(),
                     name: t.name.to_string(),
                     category: t.category.as_str().to_string(),
+                    supported,
                     installed,
                     version,
                     path,
@@ -63,13 +67,16 @@ pub fn handle_list(category_filter: Option<String>, json_output: bool) -> Result
         println!("{} - {}", cat.display_name().bold().underline(), cat.description().dimmed());
 
         for tool in cat_tools {
-            let status = check_tool_status(tool);
-            let status_badge = match status {
-                ToolStatus::Installed { version: Some(ref v), .. } => {
-                    format!("[✓ {}]", v).green()
+            let status_badge = if !tool.is_supported(system) {
+                format!("[n/a on {}]", system.distro_id).dimmed()
+            } else {
+                match check_tool_status(tool) {
+                    ToolStatus::Installed { version: Some(ref v), .. } => {
+                        format!("[✓ {}]", v).green()
+                    }
+                    ToolStatus::Installed { .. } => "[✓ Installed]".green(),
+                    ToolStatus::NotInstalled => "[○ Missing]".yellow(),
                 }
-                ToolStatus::Installed { .. } => "[✓ Installed]".green(),
-                ToolStatus::NotInstalled => "[○ Missing]".yellow(),
             };
 
             println!(

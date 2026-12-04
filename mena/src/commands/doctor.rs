@@ -16,7 +16,13 @@ pub fn handle_doctor(system: &SystemInfo) -> Result<()> {
 
     // 1. Operating System & Hardware
     println!("\n{}:", "1. Operating System & Platform".bold());
+    let family_badge = if system.is_omarchy {
+        format!("{} (Omarchy detected)", system.os_family)
+    } else {
+        system.os_family.to_string()
+    };
     println!("   {} OS:              {} ({})", "•".cyan(), system.os_name.bold(), system.codename);
+    println!("   {} OS Family:       {}", "•".cyan(), family_badge);
     println!("   {} Distro ID:       {}", "•".cyan(), system.distro_id);
     println!("   {} Architecture:    {}", "•".cyan(), system.arch);
     println!("   {} User:            {}", "•".cyan(), system.current_user);
@@ -26,6 +32,8 @@ pub fn handle_doctor(system: &SystemInfo) -> Result<()> {
     // 2. Package Managers
     println!("\n{}:", "2. Package Managers Availability".bold());
     print_pkg_manager("APT Package Manager (apt-get)", system.has_apt);
+    print_pkg_manager("Pacman Package Manager (pacman)", system.has_pacman);
+    print_pkg_manager("AUR Helper (yay)", system.has_yay);
     print_pkg_manager("Snap Package Manager (snap)", system.has_snap);
     print_pkg_manager("Rust Cargo Toolchain (cargo)", system.has_cargo);
     print_pkg_manager("ASDF Runtime Manager (asdf)", system.has_asdf);

@@ -3,7 +3,7 @@ use clap::Parser;
 use colored::Colorize;
 
 use mena::cli::{Cli, Commands};
-use mena::commands::{handle_core, handle_doctor, handle_install, handle_list, handle_update};
+use mena::commands::{handle_core, handle_doctor, handle_install, handle_list, handle_os, handle_update};
 use mena::system::detector::SystemInfo;
 
 fn main() -> Result<()> {
@@ -22,13 +22,16 @@ fn main() -> Result<()> {
             handle_core(dry_run)
         }
         Some(Commands::List { category, json }) => {
-            handle_list(category, json)
+            handle_list(category, json, &system)
         }
         Some(Commands::Doctor) => {
             handle_doctor(&system)
         }
+        Some(Commands::Os { json }) => {
+            handle_os(json, &system)
+        }
         Some(Commands::Update) => {
-            handle_update()
+            handle_update(&system)
         }
         None => {
             // Default behavior: launch full interactive wizard

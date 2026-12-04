@@ -4,25 +4,37 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up Visual Studio Code..."
 
-# Ensure prerequisites and keyrings directory exist
-sudo apt-get update -y
-sudo apt-get install -y wget curl gpg apt-transport-https ca-certificates
-sudo install -m 0755 -d /etc/apt/keyrings
+if is_arch; then
+  if command -v code &>/dev/null || pkg_installed visual-studio-code-bin; then
+    echo "VS Code is already installed: $(command -v code 2>/dev/null || echo 'visual-studio-code-bin')"
+  else
+    echo "Installing VS Code from AUR (visual-studio-code-bin)..."
+    aur_install visual-studio-code-bin
+  fi
+else
+  # Ensure prerequisites and keyrings directory exist
+  sudo apt-get update -y
+  sudo apt-get install -y wget curl gpg apt-transport-https ca-certificates
+  sudo install -m 0755 -d /etc/apt/keyrings
 
-# Add Microsoft official GPG key
-echo "Adding Microsoft GPG key..."
-curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/packages.microsoft.gpg > /dev/null
-sudo chmod a+r /etc/apt/keyrings/packages.microsoft.gpg
+  # Add Microsoft official GPG key
+  echo "Adding Microsoft GPG key..."
+  curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/packages.microsoft.gpg > /dev/null
+  sudo chmod a+r /etc/apt/keyrings/packages.microsoft.gpg
 
-# Add Microsoft VS Code repository
-echo "Adding VS Code apt repository..."
-echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" | sudo tee /etc/apt/sources.list.d/vscode.list > /dev/null
+  # Add Microsoft VS Code repository
+  echo "Adding VS Code apt repository..."
+  echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" | sudo tee /etc/apt/sources.list.d/vscode.list > /dev/null
 
-echo "Installing VS Code..."
-sudo apt-get update -y
-sudo apt-get install -y code
+  echo "Installing VS Code..."
+  sudo apt-get update -y
+  sudo apt-get install -y code
+fi
 
 if command -v code &>/dev/null; then
   echo "Installing VS Code extensions..."

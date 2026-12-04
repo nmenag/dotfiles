@@ -57,6 +57,13 @@ pub enum Commands {
     /// Run comprehensive workstation and environment diagnostics
     Doctor,
 
+    /// Display the detected operating system, distro family, and Omarchy status
+    Os {
+        /// Output detected OS information as formatted JSON
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Update AI agent adapters, shell frameworks, and package lists
     Update,
 }

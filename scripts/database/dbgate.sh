@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing DbGate ==="
 
 # 1. Check if already installed
-if (dpkg-query -W -f='${Status}' dbgate 2>/dev/null | grep -q "install ok installed") || command -v dbgate &>/dev/null; then
-  echo "DbGate is already installed: $(command -v dbgate 2>/dev/null || echo 'dpkg: dbgate')"
+if pkg_installed dbgate || pkg_installed dbgate-bin || command -v dbgate &>/dev/null; then
+  echo "DbGate is already installed: $(command -v dbgate 2>/dev/null || echo 'installed')"
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing DbGate from AUR (dbgate-bin)..."
+  aur_install dbgate-bin
+  echo "DbGate installation completed successfully!"
   exit 0
 fi
 

@@ -22,7 +22,18 @@ pub fn run_wizard(
     let theme = ColorfulTheme::default();
 
     println!("\n{}", "=== mena Interactive Workstation Setup ===".bold().cyan());
-    println!("Operating System: {} ({}) | User: {}", system.os_name.bold(), system.codename, system.current_user);
+    let platform_label = if system.is_omarchy {
+        format!("{} - Omarchy", system.os_family)
+    } else {
+        system.os_family.to_string()
+    };
+    println!(
+        "Operating System: {} ({}, {}) | User: {}",
+        system.os_name.bold(),
+        platform_label,
+        system.codename,
+        system.current_user
+    );
     if let Some(cat) = filter_category {
         println!("Category Filter: {}", cat.display_name().bold().yellow());
     }
@@ -41,7 +52,10 @@ pub fn run_wizard(
         current_selected_ids.clear();
 
         for cat in &categories_to_query {
-            let tools = tools_by_category(*cat);
+            let tools: Vec<_> = tools_by_category(*cat)
+                .into_iter()
+                .filter(|t| t.is_supported(system))
+                .collect();
             if tools.is_empty() {
                 continue;
             }

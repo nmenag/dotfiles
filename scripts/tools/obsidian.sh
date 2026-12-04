@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing Obsidian ==="
 
 # 1. Check if already installed
-if dpkg-query -W -f='${Status}' obsidian 2>/dev/null | grep -q "install ok installed" || command -v obsidian &>/dev/null; then
+if command -v obsidian &>/dev/null || pkg_installed obsidian; then
   echo "Obsidian is already installed."
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Obsidian via pacman..."
+  pkg_install obsidian
+  echo "Obsidian installed successfully!"
   exit 0
 fi
 

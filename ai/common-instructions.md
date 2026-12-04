@@ -13,9 +13,10 @@ These guidelines provide the common source of truth for coding assistants and ag
 3. **Strict Security & Secret Hygiene**:
    - Never commit API keys, authentication tokens, or private credentials to version control.
    - Always load sensitive credentials from environment variables or `.env` files (which must remain in `.gitignore`).
-4. **Distribution Agnostic (Debian / Ubuntu / Pop!_OS)**:
-   - When configuring APT repositories, always use modern keyrings (`/etc/apt/keyrings/`) with explicit `[signed-by=...]` directives.
-   - Resolve Ubuntu codenames dynamically using `CODENAME="${UBUNTU_CODENAME:-$(lsb_release -cs)}"`.
+4. **Distribution Agnostic (Debian / Ubuntu / Pop!_OS & Arch / Omarchy)**:
+   - Source `scripts/lib/pkg.sh` in installer scripts for OS-family detection (`os_family`, `is_arch`, `is_debian`, `is_omarchy`) and package operations (`pkg_install`, `aur_install`, `pkg_refresh`, `ensure_curl`).
+   - On Debian/Ubuntu: use modern keyrings (`/etc/apt/keyrings/`) with explicit `[signed-by=...]` directives and dynamic codenames (`CODENAME="${UBUNTU_CODENAME:-$(lsb_release -cs)}"`).
+   - On Arch/Omarchy: use `pacman -S --needed --noconfirm` and `yay -S --needed --noconfirm` (never run raw `pacman -Sy` partial upgrades; never `chsh` on Omarchy so Hyprland login stays intact).
 5. **User-Controlled Version Control (No Automated Commits)**:
    - AI agents must never execute `git commit` or create automated commits.
    - Always implement, compile, test, and empirically verify code and configuration changes directly in the workspace, leaving Git staging, commits, and commit messages entirely for the user to review and author.

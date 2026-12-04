@@ -3,7 +3,7 @@ use colored::Colorize;
 
 use crate::catalog::model::{InstallMethod, Tool, ToolStatus};
 use crate::catalog::registry::find_tool;
-use crate::system::detector::SystemInfo;
+use crate::system::detector::{OsFamily, SystemInfo};
 use crate::system::package::check_tool_status;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,12 +67,23 @@ impl InstallPlan {
                 }
             };
 
+            if !tool.is_supported(system) {
+                warnings.push(format!(
+                    "Tool '{}' is not supported on {} ({}); skipping.",
+                    tool.name, system.os_family, system.distro_id
+                ));
+                continue;
+            }
+
             let status = check_tool_status(&tool);
 
-            // Dependency checks
+            // Dependency checks (skip dependencies unsupported on this OS family, e.g. snapd on Arch)
             for dep_id in tool.dependencies {
                 if !processed_ids.contains(*dep_id) {
                     if let Some(dep_tool) = find_tool(dep_id) {
+                        if !dep_tool.is_supported(system) {
+                            continue;
+                        }
                         let dep_status = check_tool_status(&dep_tool);
                         if !dep_status.is_installed() {
                             dependencies.push(dep_id.to_string());
@@ -91,6 +102,30 @@ impl InstallPlan {
                             "Tool '{}' requires APT, but apt-get was not detected.",
                             tool.name
                         ));
+                    }
+                }
+                InstallMethod::SystemPackage { .. } => {
+                    requires_sudo = true;
+                    match system.os_family {
+                        OsFamily::Arch if !system.has_pacman => {
+                            warnings.push(format!(
+                                "Tool '{}' requires pacman, but pacman was not detected.",
+                                tool.name
+                            ));
+                        }
+                        OsFamily::Debian if !system.has_apt => {
+                            warnings.push(format!(
+                                "Tool '{}' requires APT, but apt-get was not detected.",
+                                tool.name
+                            ));
+                        }
+                        OsFamily::Unknown if !system.has_apt && !system.has_pacman => {
+                            warnings.push(format!(
+                                "Tool '{}' requires a system package manager (apt-get or pacman).",
+                                tool.name
+                            ));
+                        }
+                        _ => {}
                     }
                 }
                 InstallMethod::SnapPackage { .. } => {
@@ -154,6 +189,14 @@ impl InstallPlan {
                 }
                 (ActionType::InstallFresh, InstallMethod::AptPackage(pkg)) => {
                     format!("Install system APT package '{}'", pkg)
+                }
+                (ActionType::InstallFresh, InstallMethod::SystemPackage { apt, pacman }) => {
+                    let pkg = if system.os_family == OsFamily::Arch {
+                        pacman
+                    } else {
+                        apt
+                    };
+                    format!("Install system package '{}'", pkg)
                 }
                 (ActionType::InstallFresh, InstallMethod::SnapPackage { name, classic }) => {
                     format!("Install Snap package '{}' (classic: {})", name, classic)
@@ -262,7 +305,7 @@ impl InstallPlan {
         if !self.warnings.is_empty() || self.requires_sudo {
             out.push_str(&format!("\n{}:\n", "5. Warnings & Prerequisites".bold().red()));
             if self.requires_sudo {
-                out.push_str(&format!("   {} Some actions will require administrative (`sudo`) privileges for APT or system packages.\n", "!".yellow().bold()));
+                out.push_str(&format!("   {} Some actions will require administrative (`sudo`) privileges for system packages.\n", "!".yellow().bold()));
             }
             for w in &self.warnings {
                 out.push_str(&format!("   {} {}\n", "!".red().bold(), w));

@@ -6,7 +6,7 @@ use crate::executor::runner::find_dotfiles_root;
 
 pub fn handle_core(dry_run: bool) -> Result<()> {
     println!("\n{}", "=== mena Core Workstation Foundations Setup ===".bold().cyan());
-    println!("Installing or repairing core workstation essentials (Git, Docker, Build Tools, Snapd)...");
+    println!("Installing or repairing core workstation essentials (Git, Docker, Build Tools, Shell)...");
 
     let root = find_dotfiles_root();
     let script_path = root.join("scripts/core/core.sh");

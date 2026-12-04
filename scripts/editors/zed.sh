@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up Zed editor..."
 
 # Ensure ~/.local/bin is in PATH (Zed official installer places binary here)
@@ -15,11 +18,7 @@ if command -v zed &>/dev/null; then
   echo "Version: $(zed --version 2>&1 | head -n 1 || echo 'unknown')"
 else
   # Ensure prerequisites
-  if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
-    sudo apt-get update -y
-    sudo apt-get install -y curl
-  fi
+  ensure_curl
 
   echo "Downloading and installing Zed (official installer)..."
   curl -fsSL https://zed.dev/install.sh | sh

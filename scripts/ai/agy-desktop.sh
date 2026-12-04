@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing Agy Desktop (Google Antigravity 2.0 app) ==="
 
 # Google ships Antigravity 2.0 for Linux as a .tar.gz archive; resolve the latest
@@ -32,11 +35,7 @@ esac
 
 # 3. Ensure curl is available when downloading
 if [[ -z "${ANTIGRAVITY_TARBALL:-}" ]] || [[ "${ANTIGRAVITY_TARBALL:-}" =~ ^https?:// ]]; then
-  if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
-    sudo apt-get update -y
-    sudo apt-get install -y curl
-  fi
+  ensure_curl
 fi
 
 # 4. Resolve tarball URL automatically if ANTIGRAVITY_TARBALL is not provided
