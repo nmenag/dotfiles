@@ -210,6 +210,7 @@ mena install --dry-run  # Simulate installation plan without modifying the works
 | `mena list` | View the complete tool catalog (37 tools) with real-time detection of installed versions |
 | `mena list -c <category>` | View catalog tools filtered by category (supports `--json` output) |
 | `mena doctor` | Comprehensive diagnostic check of OS, package managers, shell configurations, and AI adapters |
+| `mena os` | Display the detected operating system, distro family, Omarchy status, and architecture (supports `--json`) |
 | `mena update` | Updates AI assistant adapters, shell themes/plugins, and refreshes package manager caches |
 | `mena --help` | Display help, subcommands, and flags |
 
