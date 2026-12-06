@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Configuring Shell Dotfiles (Bash & Oh My Zsh) ==="
 
 BACKUP_DIR="$HOME/.dotfiles_backup/shell_$(date +%Y%m%d_%H%M%S)"
@@ -20,8 +23,8 @@ backup_file() {
 # 1. Ensure Zsh and Oh My Zsh are installed
 if ! command -v zsh &>/dev/null; then
   echo "Zsh not found. Installing Zsh and prerequisites..."
-  sudo apt-get update -y
-  sudo apt-get install -y zsh curl git
+  pkg_refresh
+  pkg_install zsh curl git
 fi
 
 if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
@@ -155,11 +158,15 @@ fi
 chmod +x "$ROOT_DIR"/shell/*.sh 2>/dev/null || true
 
 # 7. Set Zsh as the default login shell in /etc/passwd non-interactively
+# On Omarchy, preserve the login shell (Bash) so Hyprland session startup stays intact;
+# interactive terminals still enter Zsh via the exec zsh -l block in ~/.bashrc.
 ZSH_BIN="$(command -v zsh || true)"
 TARGET_USER="${SUDO_USER:-${USER:-$(id -un)}}"
 USER_LOGIN_SHELL="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f7 || echo "${SHELL:-}")"
 
-if [[ -n "$ZSH_BIN" ]]; then
+if is_omarchy; then
+  echo "Omarchy detected: keeping login shell ($USER_LOGIN_SHELL) unchanged; interactive terminals enter Zsh via ~/.bashrc."
+elif [[ -n "$ZSH_BIN" ]]; then
   if [[ "$USER_LOGIN_SHELL" != "$ZSH_BIN" ]]; then
     echo "Setting Zsh ($ZSH_BIN) as default login shell for $TARGET_USER..."
     if sudo usermod -s "$ZSH_BIN" "$TARGET_USER" 2>/dev/null || sudo chsh -s "$ZSH_BIN" "$TARGET_USER" 2>/dev/null; then

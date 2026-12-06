@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR" && pwd)"
 
+# shellcheck source=scripts/lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 # Color definitions
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -66,6 +69,12 @@ if [[ "${1:-}" == "--core" ]]; then
 fi
 
 log_info "Bootstrapping workstation environment from: $ROOT_DIR"
+OS_FAMILY="$(os_family)"
+if is_arch && is_omarchy; then
+  log_info "Detected platform: ${OS_FAMILY} (Omarchy)"
+else
+  log_info "Detected platform: ${OS_FAMILY}"
+fi
 
 # 1. Load environment variables
 if [[ -f "$ROOT_DIR/.env" ]]; then
@@ -77,20 +86,32 @@ else
 fi
 
 # 2. Update package lists & install core system build tools
-log_info "Updating package lists..."
-if ! run_with_retry sudo apt-get update -y; then
-  log_warn "Package list update finished with warnings or errors; continuing."
+if is_debian; then
+  log_info "Updating package lists..."
+  if ! run_with_retry sudo apt-get update -y; then
+    log_warn "Package list update finished with warnings or errors; continuing."
+  fi
 fi
 
 FAILED_BOOTSTRAP_ITEMS=()
 
 install_pkg() {
   local pkg="$1"
-  if dpkg -s "$pkg" &>/dev/null; then
+  if pkg_installed "$pkg"; then
     echo "  Package already installed: $pkg"
   else
     echo "  Installing package: $pkg..."
-    if ! run_with_retry sudo apt-get install -y "$pkg"; then
+    local install_ok=false
+    if is_arch; then
+      if run_with_retry sudo pacman -S --needed --noconfirm "$pkg"; then
+        install_ok=true
+      fi
+    else
+      if run_with_retry sudo apt-get install -y "$pkg"; then
+        install_ok=true
+      fi
+    fi
+    if [[ "$install_ok" != "true" ]]; then
       log_error "Failed to install package: $pkg"
       FAILED_BOOTSTRAP_ITEMS+=("Package: $pkg")
     fi
@@ -98,37 +119,22 @@ install_pkg() {
 }
 
 log_info "Installing core build tools and dependencies..."
-CORE_PACKAGES=(
-  make
-  build-essential
-  libssl-dev
-  zlib1g-dev
-  libbz2-dev
-  libreadline-dev
-  libsqlite3-dev
-  libyaml-dev
-  wget
-  curl
-  git
-  llvm
-  snapd
-  ca-certificates
-  gnupg
-  lsb-release
-)
+read -ra CORE_PACKAGES <<< "$(core_packages)"
 
 for pkg in "${CORE_PACKAGES[@]}"; do
   install_pkg "$pkg"
 done
 
-# Handle ncurses development package
-if apt-cache show libncurses-dev &>/dev/null; then
-  install_pkg libncurses-dev
-elif apt-cache show libncurses5-dev &>/dev/null; then
-  install_pkg libncurses5-dev
-else
-  log_error "libncurses development package not found in APT cache"
-  FAILED_BOOTSTRAP_ITEMS+=("Package: libncurses-dev")
+# Handle ncurses development package on Debian/Ubuntu
+if is_debian; then
+  if apt-cache show libncurses-dev &>/dev/null; then
+    install_pkg libncurses-dev
+  elif apt-cache show libncurses5-dev &>/dev/null; then
+    install_pkg libncurses5-dev
+  else
+    log_error "libncurses development package not found in APT cache"
+    FAILED_BOOTSTRAP_ITEMS+=("Package: libncurses-dev")
+  fi
 fi
 
 # 3. Core Foundation: Git, Docker, and Shell are core (yes or yes are installed)

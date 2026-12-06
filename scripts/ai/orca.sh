@@ -4,20 +4,26 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing Orca IDE (Agentic Development Environment) ==="
 
 # 1. Check if already installed
-if command -v orca-ide &>/dev/null || dpkg -s orca-ide &>/dev/null; then
-  echo "Orca IDE is already installed: $(command -v orca-ide 2>/dev/null || echo 'dpkg: orca-ide')"
+if command -v orca-ide &>/dev/null || pkg_installed orca-ide || pkg_installed orca-ide-bin; then
+  echo "Orca IDE is already installed: $(command -v orca-ide 2>/dev/null || echo 'installed')"
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Orca IDE from AUR (orca-ide-bin)..."
+  aur_install orca-ide-bin
+  echo "Orca IDE installation completed successfully!"
   exit 0
 fi
 
 # 2. Ensure prerequisites
-if ! command -v curl &>/dev/null; then
-  echo "Installing curl..."
-  sudo apt-get update -y
-  sudo apt-get install -y curl
-fi
+ensure_curl
 
 # 3. Determine latest version via GitHub API or fallback
 ORCA_VERSION="1.4.229"

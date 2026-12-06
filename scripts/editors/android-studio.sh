@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up Java and Android Studio..."
 
 # Setup Java via ASDF if ASDF is available
@@ -28,13 +31,25 @@ if [[ -f "$HOME/.asdf/asdf.sh" ]]; then
     fi
   fi
 else
-  echo "ASDF not found at $HOME/.asdf. Installing openjdk via apt..."
-  sudo apt-get update -y
-  sudo apt-get install -y default-jdk
+  if is_arch; then
+    echo "ASDF not found at $HOME/.asdf. Installing OpenJDK via pacman..."
+    pkg_install jdk-openjdk
+  else
+    echo "ASDF not found at $HOME/.asdf. Installing openjdk via apt..."
+    sudo apt-get update -y
+    sudo apt-get install -y default-jdk
+  fi
 fi
 
-# Install Android Studio via snap
-if command -v snap &>/dev/null; then
+# Install Android Studio
+if is_arch; then
+  if command -v android-studio &>/dev/null || pkg_installed android-studio; then
+    echo "Android Studio is already installed."
+  else
+    echo "Installing Android Studio from AUR (android-studio)..."
+    aur_install android-studio
+  fi
+elif command -v snap &>/dev/null; then
   if snap list | grep -q "^android-studio "; then
     echo "Android Studio snap is already installed."
   else

@@ -6,6 +6,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/common.sh"
+# shellcheck source=../../scripts/lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
 
 echo "=== Installing & Syncing Kilo CLI Adapter ==="
 
@@ -15,11 +17,7 @@ export PATH="$HOME/.kilo/bin:$HOME/.local/bin:$PATH"
 if [[ -x "$HOME/.kilo/bin/kilo" ]] || command -v kilo &>/dev/null; then
   echo "Kilo CLI is already installed: $(command -v kilo 2>/dev/null || echo "$HOME/.kilo/bin/kilo")"
 else
-  if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
-    sudo apt-get update -y
-    sudo apt-get install -y curl
-  fi
+  ensure_curl
   echo "Downloading and installing Kilo CLI via official installer (https://kilo.ai/cli/install)..."
   curl -fsSL https://kilo.ai/cli/install | bash
 fi

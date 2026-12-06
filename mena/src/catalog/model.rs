@@ -1,5 +1,7 @@
 use std::fmt;
 
+use crate::system::detector::{OsFamily, SystemInfo};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Category {
     Browsers,
@@ -125,6 +127,10 @@ pub enum InstallMethod {
     Script(&'static str),
     AiAdapter(&'static str),
     AptPackage(&'static str),
+    SystemPackage {
+        apt: &'static str,
+        pacman: &'static str,
+    },
     SnapPackage { name: &'static str, classic: bool },
     ShellCommand(&'static str),
 }
@@ -132,7 +138,12 @@ pub enum InstallMethod {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DetectionMethod {
     Command(&'static str),
+    AnyCommand(&'static [&'static str]),
     Dpkg(&'static str),
+    SystemPackage {
+        apt: &'static str,
+        pacman: &'static str,
+    },
     Path(&'static str),
     CommandOrFlatpak {
         cmd: &'static str,
@@ -141,6 +152,11 @@ pub enum DetectionMethod {
     CommandOrDpkg {
         cmd: &'static str,
         pkg: &'static str,
+    },
+    CommandOrSystemPackage {
+        cmd: &'static str,
+        apt: &'static str,
+        pacman: &'static str,
     },
 }
 
@@ -154,6 +170,18 @@ pub struct Tool {
     pub install_method: InstallMethod,
     pub detection: DetectionMethod,
     pub version_flag: Option<&'static str>,
+}
+
+impl Tool {
+    /// Whether this tool can be installed on the detected operating system family.
+    pub fn is_supported(&self, system: &SystemInfo) -> bool {
+        match self.install_method {
+            InstallMethod::AptPackage(_) | InstallMethod::SnapPackage { .. } => {
+                system.os_family != OsFamily::Arch
+            }
+            _ => true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

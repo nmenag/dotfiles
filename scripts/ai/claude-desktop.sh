@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-echo "=== Installing Claude Desktop (official Anthropic apt repository) ==="
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
+echo "=== Installing Claude Desktop ==="
 
 # 1. Check if already installed
-if command -v claude-desktop &>/dev/null || dpkg -s claude-desktop &>/dev/null; then
-  echo "Claude Desktop is already installed: $(command -v claude-desktop 2>/dev/null || echo 'dpkg: claude-desktop')"
+if command -v claude-desktop &>/dev/null || pkg_installed claude-desktop; then
+  echo "Claude Desktop is already installed: $(command -v claude-desktop 2>/dev/null || echo 'installed')"
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing Claude Desktop from AUR (claude-desktop)..."
+  aur_install claude-desktop
+  echo "Claude Desktop installation completed successfully!"
   exit 0
 fi
 

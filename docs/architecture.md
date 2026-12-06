@@ -1,6 +1,6 @@
 # System Architecture & Technical Design
 
-This document provides the comprehensive system architecture, technical specifications, and subsystem design for the **Developer Dotfiles & Workstation Automation** platform on Debian/Ubuntu-based distributions (**Ubuntu 22.04 LTS**, **Ubuntu 24.04 LTS**, and **Pop!_OS 24.04 LTS Noble**).
+This document provides the comprehensive system architecture, technical specifications, and subsystem design for the **Developer Dotfiles & Workstation Automation** platform on **Debian/Ubuntu-based distributions** (**Ubuntu 22.04 LTS**, **Ubuntu 24.04 LTS**, **Pop!_OS 24.04 LTS Noble**) and **Arch Linux / Omarchy** (Hyprland + `pacman` + `yay`).
 
 ---
 
@@ -40,10 +40,12 @@ flowchart TD
    - API keys, SSH keys, personal tokens, and OAuth credentials must never exist in repository code or Git tracking. Dynamic values are populated through `.env` (guarded by `.gitignore`) or gathered interactively.
 
 7. **Distribution Agility**:
+   - Unified OS-family detection (`os_family`, `is_arch`, `is_debian`, `is_omarchy`) and package abstraction in `scripts/lib/pkg.sh` (`pacman -S --needed --noconfirm` / `yay` on Arch/Omarchy, `apt-get` on Debian/Ubuntu).
    - Dynamic codename detection prevents repository collisions between Ubuntu upstream (`jammy`, `noble`) and derivative distributions like Pop!_OS and Linux Mint:
      ```bash
      CODENAME="${UBUNTU_CODENAME:-$(lsb_release -cs)}"
      ```
+   - On Arch/Omarchy, partial upgrades (`pacman -Sy`) are avoided and Omarchy's Bash login shell is preserved so Hyprland session startup stays intact (interactive terminals enter Zsh via `~/.bashrc`).
 
 ---
 
@@ -293,11 +295,11 @@ flowchart LR
 ### 6.2 Packaging Strategy Matrix
 | Tool | Installation Channel | Method & Sandbox Properties |
 | :--- | :--- | :--- |
-| **Brave, Bruno, Cursor, DBeaver, Docker, Mise, pgAdmin** | **Signed APT** | Official vendor signed keyrings in `/etc/apt/keyrings/` |
-| **Google Chrome, Orca, MongoDB Compass, DbGate** | **Official Deb** | Downloaded via HTTPS to `mktemp -d`, installed with `dpkg -i` + `apt-get install -f -y` |
-| **Postman, Ghostty, Android Studio** | **Snap** | Canonical Snap confinement (`--classic` for dev tools requiring full system access) |
+| **Brave, Bruno, Cursor, DBeaver, Docker, Mise, pgAdmin** | **Signed APT / Pacman & AUR** | Official vendor signed keyrings in `/etc/apt/keyrings/` on Debian/Ubuntu; `pacman` or `yay` (AUR) on Arch/Omarchy |
+| **Google Chrome, Orca, MongoDB Compass, DbGate** | **Official Deb / AUR** | Downloaded via HTTPS to `mktemp -d` on Debian/Ubuntu; AUR binary packages on Arch/Omarchy |
+| **Postman, Ghostty, Android Studio** | **Snap / Pacman & AUR** | Canonical Snap on Debian/Ubuntu (`snapd` hidden on Arch); `pacman` (`ghostty`) or AUR (`postman-bin`, `android-studio`) on Arch/Omarchy |
 | **ASDF, Zed** | **Git Clone / Official Install Script** | User-space installation (`~/.asdf`, `~/.local/bin`), zero root mutations |
-| **Git, Build Essentials, COSMIC Terminal, VLC, Flameshot, BleachBit, Stacer** | **Native Ubuntu APT** | Standard distribution repository packages (`sudo apt-get install -y`) |
+| **Git, Build Essentials, COSMIC Terminal, VLC, Flameshot, BleachBit, Stacer** | **Native APT / Pacman & AUR** | Standard distribution repository packages (`apt-get` on Debian/Ubuntu; `pacman` / `yay` on Arch/Omarchy) |
 
 ### 6.3 Automated Secret Hygiene
 - **Hardened `.gitignore`**: Excludes `.env`, `.env.*`, `*.pem`, `*.key`, `*.token`, `credentials.json`, and `~/.dotfiles_backup/`.
@@ -399,5 +401,5 @@ To uphold the DRY principle, `.agents/` contains zero duplicated physical files:
 ├── .agents/                   # Workspace AI agent customizations (Antigravity bridge)
 │   ├── rules/                 # Modular agent rules (symlinked to ai/rules/)
 │   └── skills/                # On-demand agent runbooks (symlinked to ai/skills/)
-└── scripts/                   # Categorized modular installation scripts (editors, browsers, core, etc.)
+└── scripts/                   # Categorized modular installation scripts (lib/pkg.sh, editors, browsers, core, etc.)
 ```

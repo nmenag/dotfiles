@@ -4,11 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "=== Installing MongoDB Compass ==="
 
 # 1. Check if already installed
-if (dpkg-query -W -f='${Status}' mongodb-compass 2>/dev/null | grep -q "install ok installed") || command -v mongodb-compass &>/dev/null; then
-  echo "MongoDB Compass is already installed: $(command -v mongodb-compass 2>/dev/null || echo 'dpkg: mongodb-compass')"
+if pkg_installed mongodb-compass || pkg_installed mongodb-compass-bin || command -v mongodb-compass &>/dev/null; then
+  echo "MongoDB Compass is already installed: $(command -v mongodb-compass 2>/dev/null || echo 'installed')"
+  exit 0
+fi
+
+if is_arch; then
+  echo "Installing MongoDB Compass from AUR (mongodb-compass-bin)..."
+  aur_install mongodb-compass-bin
+  echo "MongoDB Compass installation completed successfully!"
   exit 0
 fi
 

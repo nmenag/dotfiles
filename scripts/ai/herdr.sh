@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
 echo "Setting up Herdr (terminal workspace manager for AI coding agents)..."
 
 # 1. Install or verify binary
@@ -12,11 +15,7 @@ if command -v herdr &>/dev/null; then
   echo "Version: $(herdr --version 2>&1 | head -n 1 || echo 'unknown')"
 else
   # Ensure curl is installed
-  if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
-    sudo apt-get update -y
-    sudo apt-get install -y curl
-  fi
+  ensure_curl
 
   echo "Downloading and installing Herdr via official installer (https://herdr.dev)..."
   curl -fsSL https://herdr.dev/install.sh | sh
