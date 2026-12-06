@@ -78,16 +78,9 @@ pub fn run_wizard(
                 let item_text = format!("{:<24} [{}] - {}", tool.name.bold(), status_str, tool.description);
                 items.push(item_text);
 
-                // Default selection: pre-select if uninstalled or if it's core (git, docker),
-                // primary version manager (mise, to ensure all languages in plugins.sh are configured),
-                // or shell/ai sync
-                let preselect = !status.is_installed()
-                    || tool.id == "git"
-                    || tool.id == "docker"
-                    || tool.id == "mise"
-                    || tool.id == "shell-dotfiles"
-                    || tool.id == "ai-sync";
-                defaults.push(preselect);
+                // Default selection: pre-select only core/sync tools (git, docker, mise,
+                // shell-dotfiles, ai-sync); uninstalled tools are not auto-checked.
+                defaults.push(should_preselect(tool.id));
             }
 
             let selections = MultiSelect::with_theme(&theme)
@@ -236,4 +229,33 @@ fn ask_preferences(selected_ids: &[String], theme: &ColorfulTheme) -> Result<Wiz
         git_email,
         vscode_extensions,
     })
+}
+
+/// Returns whether `tool_id` should be pre-selected by default in the interactive wizard.
+fn should_preselect(tool_id: &str) -> bool {
+    matches!(
+        tool_id,
+        "git" | "docker" | "mise" | "shell-dotfiles" | "ai-sync"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_preselect;
+
+    #[test]
+    fn does_not_preselect_optional_tools() {
+        assert!(!should_preselect("brave"));
+        assert!(!should_preselect("vscode"));
+        assert!(!should_preselect("obsidian"));
+    }
+
+    #[test]
+    fn preselects_core_and_sync_tools() {
+        assert!(should_preselect("git"));
+        assert!(should_preselect("docker"));
+        assert!(should_preselect("mise"));
+        assert!(should_preselect("shell-dotfiles"));
+        assert!(should_preselect("ai-sync"));
+    }
 }
