@@ -205,6 +205,7 @@ fn test_tool_support_across_os_families() {
         "vscode",
         "orca",
         "claude-desktop",
+        "chatgpt-desktop",
     ] {
         let tool = find_tool(id).unwrap_or_else(|| panic!("tool '{id}' must exist"));
         assert!(tool.is_supported(&arch), "{id} must be supported on Arch/Omarchy");

@@ -61,7 +61,7 @@ pkg_installed() {
   if is_arch; then
     pacman -Qq "$pkg" &>/dev/null
   else
-    dpkg -s "$pkg" &>/dev/null
+    [[ "$(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null || true)" == "install ok installed" ]]
   fi
 }
 
