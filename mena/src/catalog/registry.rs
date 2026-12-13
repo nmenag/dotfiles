@@ -488,6 +488,16 @@ pub fn all_tools() -> Vec<Tool> {
             version_flag: None,
         },
         Tool {
+            id: "chatgpt-desktop",
+            name: "ChatGPT Desktop",
+            category: Category::AiAssistants,
+            description: "Official OpenAI ChatGPT desktop app (deb + APT repo on Debian/Ubuntu, AUR on Arch)",
+            dependencies: &["curl"],
+            install_method: InstallMethod::Script("scripts/ai/chatgpt-desktop.sh"),
+            detection: DetectionMethod::Command("chatgpt"),
+            version_flag: None,
+        },
+        Tool {
             id: "agy-desktop",
             name: "Agy Desktop (Antigravity 2.0)",
             category: Category::AiAssistants,
