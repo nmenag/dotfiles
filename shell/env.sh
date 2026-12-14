@@ -57,6 +57,7 @@ fi
 # AI CLI tooling paths
 path_prepend "$HOME/.opencode/bin"
 path_prepend "$HOME/.kilo/bin"
+path_append "$HOME/.pi/agent/bin"
 path_append "$HOME/.maestro/bin"
 
 # Railway CLI environment if present

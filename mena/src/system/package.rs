@@ -23,6 +23,8 @@ pub fn command_path(cmd: &str) -> Option<PathBuf> {
             "bin",
             ".kilo/bin",
             ".opencode/bin",
+            ".pi/agent/bin",
+            ".asdf/bin",
             ".asdf/shims",
             ".local/share/mise/shims",
             ".local/share/flatpak/exports/bin",

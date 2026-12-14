@@ -454,7 +454,7 @@ pub fn all_tools() -> Vec<Tool> {
             description: "Cursor Agent terminal assistant (cursor-agent)",
             dependencies: &["curl"],
             install_method: InstallMethod::Script("scripts/ai/cursor-cli.sh"),
-            detection: DetectionMethod::Command("cursor-agent"),
+            detection: DetectionMethod::AnyCommand(&["cursor-agent", "agent"]),
             version_flag: Some("--version"),
         },
         Tool {
@@ -515,7 +515,7 @@ pub fn all_tools() -> Vec<Tool> {
             category: Category::SkillManagement,
             description: "Official CLI for discovering and managing Agent Skills (agentskills.io)",
             dependencies: &["curl"],
-            install_method: InstallMethod::ShellCommand("npm install -g skills 2>/dev/null || echo 'Skills CLI is available via npx skills'"),
+            install_method: InstallMethod::ShellCommand("export PATH=\"$HOME/.local/share/mise/shims:$HOME/.asdf/shims:$HOME/.local/bin:$PATH\"; command -v npm >/dev/null 2>&1 || { echo 'ERROR: npm not found. Install Node.js first (e.g. mena install mise).' >&2; exit 1; }; npm install -g skills"),
             detection: DetectionMethod::Command("skills"),
             version_flag: Some("--version"),
         },

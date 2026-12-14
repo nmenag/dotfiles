@@ -4,6 +4,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+# shellcheck source=../lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
+
+if ! command -v git &>/dev/null; then
+  echo "Installing Git..."
+  pkg_refresh
+  pkg_install git
+fi
+
 # Source .env if variables are missing
 if [[ -z "${EMAIL:-}" || -z "${USERNAME:-}" ]]; then
   if [[ -f "$ROOT_DIR/.env" ]]; then

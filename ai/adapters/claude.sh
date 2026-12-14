@@ -6,8 +6,26 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/common.sh"
+# shellcheck source=../../scripts/lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
 
-echo "=== Syncing Claude Code Adapter ==="
+echo "=== Installing & Syncing Claude Code Adapter ==="
+
+export PATH="$HOME/.local/bin:$HOME/.claude/local:$PATH"
+
+# 0. Install Claude Code CLI binary if not present
+if [[ -x "$HOME/.local/bin/claude" ]] || command -v claude &>/dev/null; then
+  echo "Claude Code CLI is already installed: $(command -v claude 2>/dev/null || echo "$HOME/.local/bin/claude")"
+else
+  ensure_curl
+  echo "Downloading and installing Claude Code CLI via official installer (https://claude.ai/install.sh)..."
+  curl -fsSL https://claude.ai/install.sh | bash
+fi
+
+if ! command -v claude &>/dev/null; then
+  echo "ERROR: Claude Code CLI installation failed (claude binary not found in PATH)" >&2
+  exit 1
+fi
 
 CLAUDE_DIR="$HOME/.claude"
 ensure_dir "$CLAUDE_DIR"

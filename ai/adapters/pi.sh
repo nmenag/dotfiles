@@ -6,8 +6,35 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/common.sh"
+# shellcheck source=../../scripts/lib/pkg.sh
+source "$ROOT_DIR/scripts/lib/pkg.sh"
 
-echo "=== Syncing Pi Coding Agent Adapter ==="
+echo "=== Installing & Syncing Pi Coding Agent Adapter ==="
+
+export PATH="$HOME/.local/share/mise/shims:$HOME/.asdf/shims:$HOME/.local/bin:$HOME/.pi/agent/bin:$PATH"
+
+# 0. Install Pi Coding Agent CLI binary if not present
+if [[ -x "$HOME/.pi/agent/bin/pi" ]] || command -v pi &>/dev/null; then
+  echo "Pi Coding Agent CLI is already installed: $(command -v pi 2>/dev/null || echo "$HOME/.pi/agent/bin/pi")"
+else
+  if ! command -v npm &>/dev/null; then
+    echo "ERROR: npm is required to install Pi Coding Agent (@earendil-works/pi-coding-agent)." >&2
+    echo "Install Node.js first (e.g. 'mena install mise') and re-run." >&2
+    exit 1
+  fi
+  echo "Installing Pi Coding Agent CLI via npm (@earendil-works/pi-coding-agent)..."
+  npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+fi
+
+if [[ -x "$HOME/.pi/agent/bin/pi" ]]; then
+  ensure_dir "$HOME/.local/bin"
+  ln -sfn "$HOME/.pi/agent/bin/pi" "$HOME/.local/bin/pi"
+fi
+
+if ! command -v pi &>/dev/null; then
+  echo "ERROR: Pi Coding Agent CLI installation failed (pi binary not found in PATH)" >&2
+  exit 1
+fi
 
 PI_DIR="$HOME/.pi/agent"
 ensure_dir "$PI_DIR"

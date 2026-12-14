@@ -9,6 +9,8 @@ source "$ROOT_DIR/scripts/lib/pkg.sh"
 
 echo "Setting up Herdr (terminal workspace manager for AI coding agents)..."
 
+export PATH="$HOME/.local/bin:$PATH"
+
 # 1. Install or verify binary
 if command -v herdr &>/dev/null; then
   echo "Herdr is already installed: $(command -v herdr)"
@@ -19,6 +21,10 @@ else
 
   echo "Downloading and installing Herdr via official installer (https://herdr.dev)..."
   curl -fsSL https://herdr.dev/install.sh | sh
+  if ! command -v herdr &>/dev/null; then
+    echo "ERROR: Herdr installation failed (herdr binary not found in PATH)" >&2
+    exit 1
+  fi
   echo "Herdr installed successfully to ~/.local/bin/herdr!"
 fi
 

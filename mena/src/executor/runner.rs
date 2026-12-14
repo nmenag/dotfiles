@@ -10,8 +10,10 @@ use indicatif::{ProgressBar, ProgressStyle};
 
 use super::report::{ExecutionReport, ReportError, ReportItem};
 use crate::catalog::model::InstallMethod;
+use crate::catalog::registry::find_tool;
 use crate::planner::plan::{ActionType, InstallPlan, PlannedAction};
 use crate::system::detector::{OsFamily, SystemInfo};
+use crate::system::package::check_tool_status;
 
 const MAX_ATTEMPTS: u32 = 3;
 const RETRY_BASE_DELAY_SECS: u64 = 2;
@@ -153,7 +155,7 @@ fn execute_action_with_retry(
 }
 
 fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
-    match &action.install_method {
+    let result_msg = match &action.install_method {
         InstallMethod::Script(script_rel) => {
             let script_path = root.join(script_rel);
             if !script_path.exists() {
@@ -168,7 +170,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
             if !status.success() {
                 anyhow::bail!("Script exited with non-zero status code: {:?}", status.code());
             }
-            Ok(format!("Script '{}' finished successfully", script_rel))
+            format!("Script '{}' finished successfully", script_rel)
         }
 
         InstallMethod::AiAdapter(adapter_rel) => {
@@ -185,7 +187,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
             if !status.success() {
                 anyhow::bail!("Adapter exited with code: {:?}", status.code());
             }
-            Ok(format!("Synchronized adapter '{}'", adapter_rel))
+            format!("Installed and synchronized adapter '{}'", adapter_rel)
         }
 
         InstallMethod::AptPackage(pkg) => {
@@ -197,7 +199,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
             if !status.success() {
                 anyhow::bail!("apt-get install failed for {}", pkg);
             }
-            Ok(format!("Installed APT package '{}'", pkg))
+            format!("Installed APT package '{}'", pkg)
         }
 
         InstallMethod::SystemPackage { apt, pacman } => {
@@ -211,7 +213,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
                 if !status.success() {
                     anyhow::bail!("pacman install failed for {}", pacman);
                 }
-                Ok(format!("Installed pacman package '{}'", pacman))
+                format!("Installed pacman package '{}'", pacman)
             } else {
                 let status = Command::new("sudo")
                     .args(["apt-get", "install", "-y", apt])
@@ -221,7 +223,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
                 if !status.success() {
                     anyhow::bail!("apt-get install failed for {}", apt);
                 }
-                Ok(format!("Installed APT package '{}'", apt))
+                format!("Installed APT package '{}'", apt)
             }
         }
 
@@ -235,7 +237,7 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
             if !status.success() {
                 anyhow::bail!("snap install failed for {}", name);
             }
-            Ok(format!("Installed Snap package '{}'", name))
+            format!("Installed Snap package '{}'", name)
         }
 
         InstallMethod::ShellCommand(cmd_str) => {
@@ -247,7 +249,18 @@ fn execute_action(action: &PlannedAction, root: &Path) -> Result<String> {
             if !status.success() {
                 anyhow::bail!("Command failed: {}", cmd_str);
             }
-            Ok(format!("Ran command '{}'", cmd_str))
+            format!("Ran command '{}'", cmd_str)
+        }
+    };
+
+    if let Some(tool) = find_tool(&action.tool_id) {
+        if !check_tool_status(&tool).is_installed() {
+            anyhow::bail!(
+                "Installer exited successfully, but '{}' was still not detected on the system",
+                action.tool_name
+            );
         }
     }
+
+    Ok(result_msg)
 }
