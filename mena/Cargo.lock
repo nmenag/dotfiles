@@ -302,7 +302,7 @@ dependencies = [
  "anyhow",
  "clap",
  "colored",
- "console 0.15.11",
+ "console 0.16.8",
  "dialoguer",
  "indicatif",
  "serde",
